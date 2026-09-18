@@ -12,6 +12,81 @@
   border-bottom: 1px solid rgb(var(--color-line));
 }
 
+/* Bar layout. Stacked until the links fit beside the wordmark at lg, which is
+ * how the bar has always behaved — the toggle below only changes what happens
+ * inside the second row. */
+.site-nav-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .site-nav-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* Wordmark on the left, toggle pinned to the right edge of the same row. */
+.site-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* Same outlined square as .site-nav-mark, so the two corners of the bar match.
+ * Not amber: opening a menu is navigation, not an action. */
+.site-nav-toggle {
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  background: transparent;
+  border: 1px solid rgb(var(--color-rule));
+  color: rgb(var(--color-ink));
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.site-nav-toggle:hover {
+  background: rgb(var(--color-ink) / 0.08);
+}
+
+.site-nav-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.site-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* row-gap column-gap: the pills carry their own padding. */
+  gap: 0.25rem 0.125rem;
+  margin-inline: -0.5rem;
+}
+
+@media (min-width: 640px) {
+  .site-nav-menu {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-nav-menu {
+    gap: 1.75rem;
+  }
+}
+
 /* Monochrome mark. Amber is reserved for actions and selections, and a logo
  * is neither — it was one more saturated dot on every screen. */
 .site-nav-mark {
@@ -96,4 +171,46 @@
 .theme-switch-option:focus-visible {
   outline: 2px solid rgb(var(--color-bronze));
   outline-offset: 2px;
+}
+
+/* ---------- Phone: fold the bar behind the toggle ----------
+ * Five tracked-caps links plus the theme switch wrap onto three rows under
+ * 768px, which cost roughly 300px of every phone screen before the page began.
+ * Collapsed, the bar is one row; opening it stacks the links at a 44px tap
+ * target. These queries pair with MENU_BREAKPOINT in Navbar.jsx.
+ *
+ * Kept last in the file so the display rule lands after the min-width layout
+ * blocks above and actually wins between 640px and 767px. */
+@media (max-width: 767px) {
+  .site-nav-menu {
+    display: none;
+    padding-top: 0.25rem;
+  }
+
+  .site-nav-menu.is-open {
+    display: flex;
+  }
+}
+
+@media (max-width: 639px) {
+  .site-nav-links {
+    flex-direction: column;
+    align-items: stretch;
+    margin-inline: 0;
+    gap: 0.25rem;
+  }
+
+  /* Full-width rows: a tracked 11px pill is a small target for a thumb. */
+  .site-nav-links .site-nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.9rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .site-nav-toggle {
+    display: none;
+  }
 }

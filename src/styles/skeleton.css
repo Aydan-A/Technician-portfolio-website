@@ -177,8 +177,10 @@
   margin-right: auto;
 }
 
-/* Keeps the 5 columns intact on narrow screens via horizontal scroll
- * rather than crushing them. */
+/* Tablet and up: keep the 5 columns intact via horizontal scroll rather than
+ * crushing them. On a phone the grid stacks instead — see the foot of this
+ * file — because a 840px table shown 390px at a time hides three of the five
+ * systems behind a scroll most visitors never discover. */
 .skeleton-diagram-scroll {
   overflow-x: auto;
   padding-bottom: 0.25rem;
@@ -648,4 +650,48 @@
   border-radius: 50%;
   border: 5px solid #ff2318;
   pointer-events: none;
+}
+
+/* ---------- Phone: stack the five systems ----------
+ * The grid is one column, and each system reads as a block: its header, then
+ * its icon, then its options. The cells are emitted row-major (all headers,
+ * all icons, all option cells), so `order` regroups them by column — the
+ * numbering below is column-major and must be regenerated if a sixth system
+ * is ever added. */
+@media (max-width: 767px) {
+  .skeleton-diagram-scroll {
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+
+  .skeleton-grid {
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+
+  /* The header is the block's title now, so left-align it and let the icon
+   * sit beside nothing rather than centred in a tall empty cell. */
+  .skeleton-col-header {
+    justify-content: flex-start;
+  }
+
+  .skeleton-icon-cell {
+    padding-block: 0.75rem;
+  }
+
+  .skeleton-grid > :nth-child(1) { order: 1; }
+  .skeleton-grid > :nth-child(2) { order: 4; }
+  .skeleton-grid > :nth-child(3) { order: 7; }
+  .skeleton-grid > :nth-child(4) { order: 10; }
+  .skeleton-grid > :nth-child(5) { order: 13; }
+  .skeleton-grid > :nth-child(6) { order: 2; }
+  .skeleton-grid > :nth-child(7) { order: 5; }
+  .skeleton-grid > :nth-child(8) { order: 8; }
+  .skeleton-grid > :nth-child(9) { order: 11; }
+  .skeleton-grid > :nth-child(10) { order: 14; }
+  .skeleton-grid > :nth-child(11) { order: 3; }
+  .skeleton-grid > :nth-child(12) { order: 6; }
+  .skeleton-grid > :nth-child(13) { order: 9; }
+  .skeleton-grid > :nth-child(14) { order: 12; }
+  .skeleton-grid > :nth-child(15) { order: 15; }
 }
