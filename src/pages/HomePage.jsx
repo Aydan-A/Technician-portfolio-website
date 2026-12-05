@@ -135,7 +135,7 @@ export default function HomePage() {
                 </p>
 
                 <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                  <Button to="/services">View Services</Button>
+                  <Button to="/services/repair">View Services</Button>
                   <Button to="/contact" variant="secondary">
                     Request a Consultation
                   </Button>

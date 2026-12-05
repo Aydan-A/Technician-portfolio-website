@@ -7,14 +7,14 @@ import Button from "../ui/Button.jsx";
 const siteLinks = [
   { to: "/", label: "Home" },
   { to: "/about", label: "About" },
-  { to: "/services", label: "Services" },
+  { to: "/services/repair", label: "Services" },
   { to: "/journal", label: "Journal" },
   { to: "/contact", label: "Contact" },
 ];
 
 const serviceLinks = [
-  { to: "/services", label: "Home machines" },
-  { to: "/services?type=commercial", label: "Café & commercial" },
+  { to: "/services/repair", label: "Home machines" },
+  { to: "/services/repair?type=commercial", label: "Café & commercial" },
   { to: "/contact", label: "Book a visit" },
   { to: "/skeleton", label: "Machine anatomy" },
 ];

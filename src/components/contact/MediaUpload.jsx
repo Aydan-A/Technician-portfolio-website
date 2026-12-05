@@ -22,7 +22,7 @@ function keyOf(file) {
  * Validates a batch of dropped/selected files against the size rules.
  * Runs entirely client-side — nothing leaves the browser until the form is sent.
  */
-function screenFiles(files, existingKeys) {
+function screenFiles(files, existingKeys, imagesOnly) {
   const accepted = [];
   const rejected = [];
   const seen = new Set(existingKeys);
@@ -31,11 +31,13 @@ function screenFiles(files, existingKeys) {
     const kind = kindOf(file);
     const key = keyOf(file);
 
-    if (!kind) {
+    if (!kind || (imagesOnly && kind !== "image")) {
       rejected.push({
         key,
         name: file.name,
-        reason: "Not a photo or video — only images and video clips are accepted.",
+        reason: imagesOnly
+          ? "Not an image — only pictures are accepted here."
+          : "Not a photo or video — only images and video clips are accepted.",
       });
       continue;
     }
@@ -70,9 +72,14 @@ function screenFiles(files, existingKeys) {
   return { accepted, rejected };
 }
 
+/* `imagesOnly` turns the zone into a picture/reference upload: no video, no
+ * share-a-link fallback, and its own label. */
 export default function MediaUpload({
+  imagesOnly = false,
   items,
+  label = "Photos & video",
   onItemsChange,
+  optional = false,
   videoLink,
   onVideoLinkChange,
 }) {
@@ -116,6 +123,7 @@ export default function MediaUpload({
       const { accepted, rejected } = screenFiles(
         files,
         current.map((item) => item.key),
+        imagesOnly,
       );
 
       if (accepted.length) onItemsChange([...current, ...accepted]);
@@ -126,7 +134,7 @@ export default function MediaUpload({
         setLinkVisible(true);
       }
     },
-    [onItemsChange],
+    [imagesOnly, onItemsChange],
   );
 
   function handleDrop(event) {
@@ -170,12 +178,17 @@ export default function MediaUpload({
 
   return (
     <div className="contact-field">
-      <span className="contact-field-label">Photos &amp; video</span>
+      <span className="contact-field-label">
+        {label}
+        {optional ? (
+          <span className="contact-field-optional">optional</span>
+        ) : null}
+      </span>
 
       {/* Kept outside the drop zone: input.click() bubbles, and a nested
           input would re-trigger the zone's own click handler. */}
       <input
-        accept="image/*,video/*"
+        accept={imagesOnly ? "image/*" : "image/*,video/*"}
         className="sr-only"
         id={inputId}
         multiple
@@ -213,11 +226,15 @@ export default function MediaUpload({
           </svg>
         </span>
         <span className="media-drop-title">
-          Drop photos or a video clip here
+          {imagesOnly
+            ? "Drop a picture or reference here"
+            : "Drop photos or a video clip here"}
         </span>
         <span className="media-drop-action">or click to browse</span>
         <span className="media-drop-rules" id={`${inputId}-hint`}>
-          Photos up to 10 MB · Video up to 50 MB
+          {imagesOnly
+            ? "Images up to 10 MB"
+            : "Photos up to 10 MB · Video up to 50 MB"}
         </span>
       </div>
 
@@ -279,7 +296,7 @@ export default function MediaUpload({
         </ul>
       )}
 
-      {linkVisible ? (
+      {imagesOnly ? null : linkVisible ? (
         <div className="contact-field">
           <label className="contact-field-label" htmlFor={linkId}>
             Video link

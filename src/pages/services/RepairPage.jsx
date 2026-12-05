@@ -1,15 +1,21 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import commercialIcon from "../assets/images/icons/commercial.png";
-import residentialIcon from "../assets/images/icons/residential.png";
-import BrandMarquee from "../components/ui/BrandMarquee.jsx";
-import ContactForm from "../components/contact/ContactForm.jsx";
-import Button from "../components/ui/Button.jsx";
-import { commercialBrands, residentialBrands } from "../data/brands.js";
-import { normalizePlan } from "../data/servicePlans.js";
+import commercialIcon from "../../assets/images/icons/commercial.png";
+import residentialIcon from "../../assets/images/icons/residential.png";
+import BrandMarquee from "../../components/ui/BrandMarquee.jsx";
+import ContactForm from "../../components/contact/ContactForm.jsx";
+import ServiceBooking, {
+  useServiceBooking,
+} from "../../components/services/ServiceBooking.jsx";
+import Button from "../../components/ui/Button.jsx";
+import { commercialBrands, residentialBrands } from "../../data/brands.js";
+import { normalizePlan } from "../../data/servicePlans.js";
 
 const RESIDENTIAL = "residential";
 const COMMERCIAL = "commercial";
+
+// Rates are not published yet. Every figure stays in the card data below;
+// flip this to true to show them again.
+const SHOW_PRICING = false;
 
 // Residential leads; ?type=commercial (QR codes, print) opens the other track.
 const AUDIENCES = [
@@ -295,7 +301,33 @@ function StepList({ steps }) {
   );
 }
 
+// Stands in the rate box's place while SHOW_PRICING is off: the same shell, an
+// "Upcoming" status instead of figures. Tier labels and the scope note stay —
+// they say which machines the rates will cover, not what they cost.
+function PricingUpcoming({ note, tiers }) {
+  return (
+    <div className="mt-6 overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+        <MicroLabel>Rates</MicroLabel>
+        <span className="pricing-upcoming">Upcoming</span>
+      </div>
+      {tiers?.map((tier) => (
+        <div className="border-t border-line px-4 py-3.5" key={tier.label}>
+          <MicroLabel>{tier.label}</MicroLabel>
+        </div>
+      ))}
+      {note ? (
+        <p className="border-t border-line px-4 py-3.5 font-sans text-sm italic leading-6 text-graphite">
+          {note}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function ServiceCard({ card, onSelectPlan }) {
+  const hasPricing = Boolean(card.rates || card.tiers || card.travelFee);
+
   return (
     <article className="service-card h-full">
       <h3 className="service-card-title">{card.title}</h3>
@@ -306,18 +338,24 @@ function ServiceCard({ card, onSelectPlan }) {
         </p>
       ) : null}
 
-      {card.rates ? (
-        <RateBlock note={card.scopeNote} rates={card.rates} />
-      ) : null}
-      {card.tiers ? <TierBlock tiers={card.tiers} /> : null}
+      {SHOW_PRICING ? (
+        <>
+          {card.rates ? (
+            <RateBlock note={card.scopeNote} rates={card.rates} />
+          ) : null}
+          {card.tiers ? <TierBlock tiers={card.tiers} /> : null}
 
-      {card.travelFee ? (
-        <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-line pb-4">
-          <MicroLabel>Travel fee</MicroLabel>
-          <p className="figure-value whitespace-nowrap text-[1.15rem] text-ink">
-            {card.travelFee}
-          </p>
-        </div>
+          {card.travelFee ? (
+            <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-line pb-4">
+              <MicroLabel>Travel fee</MicroLabel>
+              <p className="figure-value whitespace-nowrap text-[1.15rem] text-ink">
+                {card.travelFee}
+              </p>
+            </div>
+          ) : null}
+        </>
+      ) : hasPricing ? (
+        <PricingUpcoming note={card.scopeNote} tiers={card.tiers} />
       ) : null}
 
       {card.placeholder ? (
@@ -431,44 +469,17 @@ function CommercialTrack({ onSelectPlan }) {
   );
 }
 
-const CONTACT_FORM_ID = "contact-form";
-
-export default function ServicesPage() {
+export default function RepairPage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const requested = searchParams.get("type");
   const audience = requested === COMMERCIAL ? COMMERCIAL : RESIDENTIAL;
   const activeIndex = AUDIENCES.findIndex((a) => a.id === audience);
 
-  const [plan, setPlan] = useState(() =>
-    normalizePlan({
-      location: audience === COMMERCIAL ? "cafe" : "home",
-      service: "repair",
-    }),
-  );
-
-  function scrollToForm() {
-    const node = document.getElementById(CONTACT_FORM_ID);
-    if (!node) {
-      return;
-    }
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    node.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
-    // Land keyboard and screen-reader focus on the form without fighting the
-    // smooth scroll that is already in flight.
-    node.focus({ preventScroll: true });
-  }
-
-  // Card CTAs pre-select the plan, then bring the form to the reader.
-  function selectPlan(next) {
-    setPlan(normalizePlan(next));
-    scrollToForm();
-  }
+  const { plan, setPlan, selectPlan } = useServiceBooking({
+    location: audience === COMMERCIAL ? "cafe" : "home",
+    service: "repair",
+  });
 
   function selectAudience(id) {
     const next = new URLSearchParams(searchParams);
@@ -556,31 +567,9 @@ export default function ServicesPage() {
         )}
       </section>
 
-      <section
-        className="w-full border-t border-line bg-surface focus:outline-none"
-        id={CONTACT_FORM_ID}
-        tabIndex={-1}
-      >
-        <div className="w-full px-5 py-16 sm:px-6 lg:px-10 lg:py-20 2xl:px-16">
-          <div className="grid gap-10 xl:grid-cols-[0.85fr_1.15fr] xl:gap-16">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-muted">
-                Book this plan
-              </p>
-              <h2 className="headline-sm mt-4 text-[1.6rem] text-ink sm:text-[2rem]">
-                Confirm the details and send it over.
-              </h2>
-              <p className="mt-5 max-w-md font-sans text-sm leading-6 text-graphite sm:text-[15px] sm:leading-7">
-                Your selection above is already filled in below — add the
-                machine and what it is doing, and the request comes straight to
-                me. Usually a reply within 48 hours.
-              </p>
-            </div>
-
-            <ContactForm heading={null} onPlanChange={setPlan} plan={plan} />
-          </div>
-        </div>
-      </section>
+      <ServiceBooking>
+        <ContactForm heading={null} onPlanChange={setPlan} plan={plan} />
+      </ServiceBooking>
     </main>
   );
 }

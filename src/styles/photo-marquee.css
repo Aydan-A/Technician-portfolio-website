@@ -1,0 +1,84 @@
+/* ---------- Photo marquee (components/ui/PhotoMarquee.jsx) ----------
+ * The brand strip's loop with photo tiles, and no pause on hover: it is a
+ * moving gallery, not something to read item by item. */
+
+.photo-marquee {
+  --photo-gap: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  /* Fade both edges so photos enter and leave instead of being clipped. */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 6%,
+    #000 94%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 6%,
+    #000 94%,
+    transparent
+  );
+}
+
+.photo-marquee-track {
+  display: flex;
+  gap: var(--photo-gap);
+  width: max-content;
+  animation: photo-marquee-scroll var(--marquee-duration, 30s) linear infinite;
+}
+
+@keyframes photo-marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* Half the track is one full copy of the list plus half a gap. */
+    transform: translateX(calc(-50% - var(--photo-gap) / 2));
+  }
+}
+
+.photo-marquee-tile {
+  flex: none;
+  width: 15rem;
+}
+
+.photo-marquee-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid rgb(var(--color-line));
+}
+
+@media (min-width: 640px) {
+  .photo-marquee {
+    --photo-gap: 1.5rem;
+  }
+
+  .photo-marquee-tile {
+    width: 20rem;
+  }
+}
+
+/* Same fallback as the brand strip: a still, wrapped row of the photos. */
+@media (prefers-reduced-motion: reduce) {
+  .photo-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .photo-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .photo-marquee-track li[aria-hidden="true"] {
+    display: none;
+  }
+}

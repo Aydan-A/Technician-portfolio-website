@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
 const navItems = [
@@ -6,7 +6,16 @@ const navItems = [
   { label: "About", to: "/about" },
   // Temporarily hidden — restore this entry to bring the Projects tab back.
   // { label: "Projects", to: "/projects" },
-  { label: "Services", to: "/services" },
+  {
+    label: "Services",
+    // Not a page of its own: the label only opens the list below.
+    section: "/services",
+    children: [
+      { label: "Repair", to: "/services/repair" },
+      { label: "Panel Mods", to: "/services/panel-mods" },
+      { label: "Installations", to: "/services/installations" },
+    ],
+  },
   { label: "Journal", to: "/journal" },
   { label: "Contact", to: "/contact" },
 ];
@@ -16,6 +25,166 @@ const themeOptions = ["dark", "light"];
  * they collapse behind the toggle; keep this in step with the `max-width`
  * queries in styles/nav.css. */
 const MENU_BREAKPOINT = "(min-width: 768px)";
+
+/* How long the dropdown survives the pointer leaving it, so a cursor that
+ * cuts a corner on the way down to the first item does not shut it. */
+const HOVER_CLOSE_DELAY = 150;
+
+/* A nav entry that is only a heading for its sub-pages: the label is a button
+ * that opens the list, never a link. Hover opens it with a mouse on the full
+ * bar; a click, tap or Enter opens it for everyone else. */
+function NavDropdown({ item, pathname }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const listRef = useRef(null);
+  const closeTimer = useRef(null);
+  const focusFirstOnOpen = useRef(false);
+  const menuId = `site-nav-${item.label.toLowerCase()}-menu`;
+  const sectionActive =
+    pathname === item.section || pathname.startsWith(`${item.section}/`);
+
+  function cancelClose() {
+    window.clearTimeout(closeTimer.current);
+  }
+
+  function close({ returnFocus = false } = {}) {
+    cancelClose();
+    setOpen(false);
+    if (returnFocus) triggerRef.current?.focus();
+  }
+
+  useEffect(() => {
+    close();
+  }, [pathname]);
+
+  useEffect(() => cancelClose, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    if (focusFirstOnOpen.current) {
+      focusFirstOnOpen.current = false;
+      listRef.current?.querySelector("a")?.focus();
+    }
+
+    const onPointerDown = (event) => {
+      if (!rootRef.current?.contains(event.target)) close();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  // Hover is a mouse-on-the-full-bar affordance only. In the folded phone
+  // panel the list opens inline, and hover there would shove the links about.
+  function hoverAllowed(event) {
+    return (
+      event.pointerType === "mouse" &&
+      window.matchMedia(MENU_BREAKPOINT).matches
+    );
+  }
+
+  function onPointerEnter(event) {
+    if (!hoverAllowed(event)) return;
+    cancelClose();
+    setOpen(true);
+  }
+
+  function onPointerLeave(event) {
+    if (!hoverAllowed(event)) return;
+    cancelClose();
+    closeTimer.current = window.setTimeout(
+      () => setOpen(false),
+      HOVER_CLOSE_DELAY,
+    );
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Escape" && open) {
+      // Close just this list; the phone panel's own Escape waits its turn.
+      event.stopPropagation();
+      close({ returnFocus: true });
+    }
+  }
+
+  function onTriggerKeyDown(event) {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (open) {
+        listRef.current?.querySelector("a")?.focus();
+      } else {
+        focusFirstOnOpen.current = true;
+        setOpen(true);
+      }
+    }
+  }
+
+  // Tabbing past the last item closes the list. A null relatedTarget is a
+  // click somewhere (Safari does not focus links on click) — the pointerdown
+  // listener owns that case, so it is left alone here.
+  function onBlur(event) {
+    const next = event.relatedTarget;
+    if (next && !rootRef.current?.contains(next)) close();
+  }
+
+  return (
+    <div
+      className={`site-nav-dropdown${open ? " is-open" : ""}`}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+      ref={rootRef}
+    >
+      <button
+        aria-controls={menuId}
+        aria-expanded={open}
+        className={`site-nav-link site-nav-trigger mech-focus${
+          sectionActive ? " is-active" : ""
+        }`}
+        onClick={() => (open ? close() : setOpen(true))}
+        onKeyDown={onTriggerKeyDown}
+        ref={triggerRef}
+        type="button"
+      >
+        {item.label}
+        <svg
+          aria-hidden
+          className="site-nav-trigger-caret"
+          fill="none"
+          height="10"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.5"
+          viewBox="0 0 10 10"
+          width="10"
+        >
+          <path d="M2 3.75l3 3 3-3" />
+        </svg>
+      </button>
+
+      {/* The list's top padding is the hover bridge: it is part of the
+        * dropdown's box, so crossing the visual gap never counts as leaving. */}
+      <div className="site-nav-submenu" id={menuId}>
+        <ul className="site-nav-submenu-panel" ref={listRef}>
+          {item.children.map((child) => (
+            <li key={child.to}>
+              <NavLink
+                className={({ isActive }) =>
+                  `site-nav-sublink mech-focus ${isActive ? "is-active" : ""}`
+                }
+                to={child.to}
+              >
+                {child.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 /* Flat instrument bar: the hero's dock tone, one hairline, an amber key on the
  * active route. Styling hooks live in styles/nav.css.
@@ -107,18 +276,22 @@ export default function Navbar({ theme, onThemeChange }) {
             * keep the pills from touching — the old 1.5rem gap on top of that
             * padding left them reading as five separate islands. */}
           <nav className="site-nav-links font-mono text-[11px] font-medium uppercase tracking-[0.18em]">
-            {navItems.map((item) => (
-              <NavLink
-                className={({ isActive }) =>
-                  `site-nav-link mech-focus ${isActive ? "is-active" : ""}`
-                }
-                end={item.to === "/"}
-                key={item.label}
-                to={item.to}
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {navItems.map((item) =>
+              item.children ? (
+                <NavDropdown item={item} key={item.label} pathname={pathname} />
+              ) : (
+                <NavLink
+                  className={({ isActive }) =>
+                    `site-nav-link mech-focus ${isActive ? "is-active" : ""}`
+                  }
+                  end={item.to === "/"}
+                  key={item.label}
+                  to={item.to}
+                >
+                  {item.label}
+                </NavLink>
+              ),
+            )}
           </nav>
 
           <div aria-label="Theme" className="theme-switch" role="group">

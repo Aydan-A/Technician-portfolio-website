@@ -22,6 +22,20 @@ export const WATER_SOURCES = [
   { id: "unknown", label: "Unknown" },
 ];
 
+// Installation form: where the machine is going, which sets the scope of the
+// site visit (power, plumbing, drainage, mobility).
+export const BUSINESS_TYPES = [
+  { id: "permanent", label: "Permanent Location" },
+  { id: "cart", label: "Coffee Cart" },
+  { id: "popup", label: "Pop-up / Kiosk" },
+  { id: "office", label: "Office / Residential" },
+  { id: "other", label: "Other" },
+];
+
+export function businessTypeLabel(id) {
+  return BUSINESS_TYPES.find((item) => item.id === id)?.label ?? "Not given";
+}
+
 // Defaulting to "Unknown" keeps the field answerable for everyone — nobody is
 // blocked from submitting because they cannot inspect their plumbing.
 export const DEFAULT_WATER_SOURCE = "unknown";

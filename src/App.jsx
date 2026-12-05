@@ -1,5 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import Layout from "./components/layout/Layout.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
@@ -8,13 +14,25 @@ import HomePage from "./pages/HomePage.jsx";
  * own modal machinery — is fetched when the visitor actually navigates there. */
 const AboutPage = lazy(() => import("./pages/AboutPage.jsx"));
 const ContactPage = lazy(() => import("./pages/ContactPage.jsx"));
+const InstallationsPage = lazy(
+  () => import("./pages/services/InstallationsPage.jsx"),
+);
 const JournalArticlePage = lazy(() => import("./pages/JournalArticlePage.jsx"));
 const JournalPage = lazy(() => import("./pages/JournalPage.jsx"));
+const PanelModsPage = lazy(() => import("./pages/services/PanelModsPage.jsx"));
 const ProjectsPage = lazy(() => import("./pages/ProjectsPage.jsx"));
-const ServicesPage = lazy(() => import("./pages/ServicesPage.jsx"));
+const RepairPage = lazy(() => import("./pages/services/RepairPage.jsx"));
 const SkeletonPage = lazy(() => import("./pages/SkeletonPage.jsx"));
 
 const themes = ["dark", "light"];
+
+/* /services is no longer a page — SERVICES in the nav only opens its menu.
+ * Old links, bookmarks and printed QR codes (?type=commercial) still land on
+ * the repair page they used to show. */
+function ServicesRedirect() {
+  const { search } = useLocation();
+  return <Navigate replace to={`/services/repair${search}`} />;
+}
 
 /* Holds the page area while a route chunk loads. Deliberately quiet: a spinner
  * would flash for longer than most of these chunks take to arrive. */
@@ -88,13 +106,30 @@ export default function App() {
             }
             path="projects"
           />
+          <Route element={<ServicesRedirect />} path="services" />
           <Route
             element={
               <Suspense fallback={<RouteFallback />}>
-                <ServicesPage />
+                <RepairPage />
               </Suspense>
             }
-            path="services"
+            path="services/repair"
+          />
+          <Route
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <PanelModsPage />
+              </Suspense>
+            }
+            path="services/panel-mods"
+          />
+          <Route
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <InstallationsPage />
+              </Suspense>
+            }
+            path="services/installations"
           />
           <Route
             element={
